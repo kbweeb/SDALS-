@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Backend unavailable";
+    Layout = "_AuthLayout";
+}
+
+<div class="card-x auth-card text-center">
+    <span class="brand-mark mx-auto"><svg class="icon"><use href="#i-plug" /></svg></span>
+    <h1 class="mb-2">Can't reach the backend</h1>
+    <p class="muted">
+        The dashboard talks to the Spring Boot API and it isn't answering.
+        Is it running? <code>cd backend</code>, then <code>.\mvnw spring-boot:run</code>.
+    </p>
+    <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Try again</a>
+</div>

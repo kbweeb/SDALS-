@@ -1,0 +1,99 @@
+@model UserDetailsViewModel
+@{
+    ViewData["Title"] = Model.User.FullName;
+    ViewData["Eyebrow"] = "Users";
+}
+
+<div class="page-head">
+    <div class="d-flex align-items-center gap-3">
+        <span class="avatar avatar-lg">@Lookups.Initials(Model.User.FirstName, Model.User.LastName)</span>
+        <div>
+            <h1>@Model.User.FullName</h1>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                <span class="@Lookups.RoleBadge(Model.User.Role)">@Lookups.Pretty(Model.User.Role)</span>
+                @if (Model.User.Active) { <span class="pill pill-ok"><svg class="icon"><use href="#i-check" /></svg>Active</span> }
+                else { <span class="pill pill-bad">Deactivated</span> }
+                <span class="muted small">Added @Model.User.CreatedAt.ToString("dd MMM yyyy")</span>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Index" class="btn btn-ghost"><svg class="icon"><use href="#i-left" /></svg> All users</a>
+        <a asp-action="Edit" asp-route-id="@Model.User.Id" class="btn btn-ghost"><svg class="icon"><use href="#i-edit" /></svg> Edit</a>
+        @if (Model.User.Active)
+        {
+            <form asp-action="Deactivate" asp-route-id="@Model.User.Id" method="post" class="m-0"
+                  data-confirm="They will lose access but are never deleted, so the audit trail stays intact."
+                  data-confirm-title="Deactivate @Model.User.FullName?" data-confirm-ok="Deactivate">
+                <button type="submit" class="btn btn-danger-soft">Deactivate</button>
+            </form>
+        }
+    </div>
+</div>
+
+<section class="card-x mb-4">
+    <div class="card-head"><div><div class="eyebrow">On the lock</div><h2>Credentials</h2></div></div>
+    <div class="table-responsive">
+        <table class="table data-table align-middle">
+            <thead><tr><th>Type</th><th>Slot</th><th>Card UID</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var c in Model.Credentials)
+                {
+                    <tr>
+                        <td><span class="pill pill-brand">@Lookups.Pretty(c.Type)</span></td>
+                        <td>@c.Index</td>
+                        <td>@(c.CardUid ?? "None")</td>
+                        <td class="text-end">
+                            <form asp-controller="Credentials" asp-action="Delete" method="post" class="m-0 d-inline"
+                                  data-confirm="The slot stays enrolled on the lock itself. This only removes the link to this person."
+                                  data-confirm-title="Remove this mapping?" data-confirm-ok="Remove">
+                                <input type="hidden" name="id" value="@c.Id" />
+                                <input type="hidden" name="userId" value="@Model.User.Id" />
+                                <button type="submit" class="btn btn-danger-soft btn-sm"><svg class="icon"><use href="#i-trash" /></svg> Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Credentials.Count == 0)
+                {
+                    <tr><td colspan="4" class="empty">No credentials mapped yet.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card-x card-pad">
+    <h2>Map a slot enrolled on the lock</h2>
+    <p class="muted small mt-1 mb-3">Enrol the fingerprint, card or PIN on the physical lock first, then record which slot it landed in.</p>
+    <form asp-controller="Credentials" asp-action="Create" method="post" class="row g-3 align-items-end">
+        <input type="hidden" asp-for="NewCredential.UserId" />
+        <div class="col-md-4">
+            <label asp-for="NewCredential.Type" class="form-label"></label>
+            <select asp-for="NewCredential.Type" id="credType" class="form-select" asp-items="Lookups.CredentialTypeItems"></select>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="NewCredential.Index" class="form-label"></label>
+            <input asp-for="NewCredential.Index" type="number" min="0" class="form-control" placeholder="e.g. 1" />
+        </div>
+        <div class="col-md-3" id="cardUidGroup">
+            <label asp-for="NewCredential.CardUid" class="form-label"></label>
+            <input asp-for="NewCredential.CardUid" class="form-control" placeholder="Printed or scanned UID" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100"><svg class="icon"><use href="#i-plus" /></svg> Add</button>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var type = document.getElementById('credType');
+            var group = document.getElementById('cardUidGroup');
+            function sync() { group.style.display = type.value === 'RFID_CARD' ? '' : 'none'; }
+            type.addEventListener('change', sync);
+            sync();
+        })();
+    </script>
+}

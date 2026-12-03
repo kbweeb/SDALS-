@@ -1,8 +1,74 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Overview";
+    ViewData["Eyebrow"] = "Overview";
+    var hour = DateTime.Now.Hour;
+    var greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    var inactive = Model.TotalUsers - Model.ActiveUsers;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="page-head">
+    <div>
+        <div class="eyebrow">System snapshot</div>
+        <h1>@greeting, @User.Identity?.Name</h1>
+        <p class="lead-sm">Here's what is happening at your door.</p>
+    </div>
+    <div class="date-chip">@DateTime.Now.ToString("ddd, dd MMM yyyy")</div>
 </div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model='new StatCardModel("Total users", Model.TotalUsers.ToString(), $"{Model.ActiveUsers} active · {inactive} deactivated", "i-users", "brand")' /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model='new StatCardModel("Granted", Model.Granted.ToString(), "In the latest 50 entries", "i-check", "ok")' /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model='new StatCardModel("Denied", Model.Denied.ToString(), Model.Tamper > 0 ? $"{Model.Tamper} tamper alert(s) too" : "In the latest 50 entries", "i-ban", "bad")' /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model='new StatCardModel("Credentials", Model.CredentialCount.ToString(), "Slots mapped on the lock", "i-key", "warn")' /></div>
+</div>
+
+<section class="card-x device mb-4" aria-label="Door lock">
+    <div class="device-main">
+        <div class="eyebrow">Connected hardware</div>
+        <h2 class="mt-1">Door lock</h2>
+        <div class="muted small">MOES ZigBee lock · SONOFF coordinator</div>
+
+        <div class="lock-state" id="lockState" data-state="unknown"><span class="dot"></span><span id="lockLabel">Waiting for device</span></div>
+        <div class="muted small" id="lastSeen">No telemetry received yet</div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <form asp-controller="Device" asp-action="Lock" method="post" class="m-0">
+                <button type="submit" class="btn btn-ghost"><svg class="icon"><use href="#i-lock" /></svg> Lock door</button>
+            </form>
+            <form asp-controller="Device" asp-action="Unlock" method="post" class="m-0"
+                  data-confirm="This sends an unlock command to the door right now." data-confirm-title="Unlock the door?" data-confirm-ok="Unlock">
+                <button type="submit" class="btn btn-primary"><svg class="icon"><use href="#i-unlock" /></svg> Unlock door</button>
+            </form>
+        </div>
+        <div class="muted small mt-3">Remote commands only work if the lock firmware accepts them over MQTT.</div>
+    </div>
+
+    <div class="device-side">
+        <div>
+            <div class="meter-row"><span class="eyebrow"><svg class="icon"><use href="#i-battery" /></svg> Battery</span><span class="meter-value" id="batteryText">&ndash;</span></div>
+            <div class="meter" role="progressbar" aria-label="Battery level" aria-valuemin="0" aria-valuemax="100"><div class="meter-fill" id="batteryBar" data-level="mid"></div></div>
+        </div>
+        <div>
+            <div class="meter-row"><span class="eyebrow"><svg class="icon"><use href="#i-signal" /></svg> Link quality</span><span class="meter-value"><span id="linkText">&ndash;</span> <span class="muted small fw-normal">/ 255</span></span></div>
+            <div class="meter" role="progressbar" aria-label="Link quality" aria-valuemin="0" aria-valuemax="255"><div class="meter-fill" id="linkBar"></div></div>
+        </div>
+        <div class="muted small">Values refresh every 10 seconds while this page is open.</div>
+    </div>
+</section>
+
+<section class="card-x">
+    <div class="card-head">
+        <div><div class="eyebrow">Audit trail</div><h2>Recent activity</h2></div>
+        <a class="btn btn-ghost btn-sm" asp-controller="Logs" asp-action="Index">View all</a>
+    </div>
+    <partial name="_LogTable" model="Model.Recent" />
+</section>
+
+@section Scripts {
+    <script>
+        window.__initialStatus = @Json.Serialize(Model.Device);
+        window.__statusUrl = '@Url.Action("Status", "Device")';
+    </script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

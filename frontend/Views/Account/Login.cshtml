@@ -1,37 +1,38 @@
+@model LoginViewModel
 @{
     ViewData["Title"] = "Sign in";
-    Layout = "~/Views/Shared/_Layout.cshtml";
+    Layout = "_AuthLayout";
 }
-<section class="login-wrap">
-    <div class="login-art">
-        <div class="login-art-content">
-            <span class="brand-mark large">S</span>
-            <p class="eyebrow light">SMART DOOR ACCESS &amp; LOGGING SYSTEM</p>
-            <h1>Access, managed<br><em>intelligently.</em></h1>
-            <p class="login-copy">A secure command centre for managing people, credentials and your connected smart lock.</p>
-            <div class="login-feature"><span>✓</span> Centralised access management</div>
-            <div class="login-feature"><span>✓</span> Real-time device telemetry</div>
-            <div class="login-feature"><span>✓</span> Traceable access history</div>
+
+<div class="card-x auth-card">
+    <span class="brand-mark"><svg class="icon"><use href="#i-door" /></svg></span>
+    <div class="eyebrow mb-1">Administrator portal</div>
+    <h1 class="mb-1">Welcome back</h1>
+    <p class="muted mb-4">Sign in to manage people, credentials and your door.</p>
+
+    @if (ViewData["Notice"] is string notice)
+    {
+        <div class="flash flash-bad" role="alert"><svg class="icon"><use href="#i-alert" /></svg><span>@notice</span></div>
+    }
+
+    <form asp-action="Login" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly" class="flash flash-bad mb-3"></div>
+        <input type="hidden" asp-for="ReturnUrl" />
+
+        <div class="mb-3">
+            <label asp-for="Username" class="form-label"></label>
+            <input asp-for="Username" class="form-control" placeholder="admin" autocomplete="username" autofocus />
+            <span asp-validation-for="Username"></span>
         </div>
-        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
-    </div>
-    <div class="login-panel">
-        <div class="login-form">
-            <div class="mobile-brand"><span class="brand-mark">S</span><b>SDALS</b></div>
-            <span class="eyebrow">ADMINISTRATOR PORTAL</span>
-            <h2>Welcome back</h2>
-            <p class="muted">Sign in with your SDALS administrator account.</p>
-            @if (ViewBag.Error is string error) { <div class="alert alert-error">@error</div> }
-            <form asp-controller="Account" asp-action="Login" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
-                <label for="username">Username</label>
-                <input id="username" name="username" autocomplete="username" placeholder="Enter your username" required />
-                <label for="password">Password</label>
-                <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
-                <button class="btn btn-primary btn-wide" type="submit">Sign in <span>→</span></button>
-            </form>
-            <p class="login-foot">Protected administrator access · SDALS</p>
+        <div class="mb-4">
+            <label asp-for="Password" class="form-label"></label>
+            <input asp-for="Password" class="form-control" placeholder="Your password" autocomplete="current-password" />
+            <span asp-validation-for="Password"></span>
         </div>
-    </div>
-</section>
+        <button type="submit" class="btn btn-primary w-100 py-2">Sign in</button>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

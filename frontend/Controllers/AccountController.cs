@@ -1,62 +1,63 @@
+using System.Security.Claims;
+using CARD_system.Models;
 using CARD_system.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CARD_system.Controllers;
 
-public class AccountController(BackendApiClient api, ILogger<AccountController> logger) : Controller
+[AllowAnonymous]
+public class AccountController : Controller
 {
+    private readonly BackendApiClient _api;
+
+    public AccountController(BackendApiClient api) => _api = api;
+
     [HttpGet]
-    public IActionResult Login(string? returnUrl = null)
+    public IActionResult Login(string? returnUrl = null, bool expired = false)
     {
-        if (!string.IsNullOrEmpty(HttpContext.Session.GetString("sdals_token")))
-            return RedirectToAction("Index", "Dashboard");
-        ViewBag.ReturnUrl = returnUrl;
-        return View();
+        if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "Home");
+        if (expired) ViewData["Notice"] = "Your session ended. Please sign in again.";
+        return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(string username, string password, string? returnUrl, CancellationToken ct)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Login(LoginViewModel model)
     {
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+        if (!ModelState.IsValid) return View(model);
+
+        var result = await _api.LoginAsync(model.Username, model.Password);
+        if (result is null)
         {
-            ViewBag.Error = "Enter both your username and password.";
-            return View();
+            ModelState.AddModelError(string.Empty, "Invalid username or password.");
+            return View(model);
         }
 
-        try
-        {
-            var result = await api.LoginAsync(username.Trim(), password, ct);
-            if (result is null || string.IsNullOrWhiteSpace(result.Token))
+        var identity = new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, model.Username), new Claim(AuthClaims.Token, result.Token)],
+            CookieAuthenticationDefaults.AuthenticationScheme);
+
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(identity),
+            new AuthenticationProperties
             {
-                ViewBag.Error = "Sign-in failed. Check your credentials and try again.";
-                return View();
-            }
+                IsPersistent = false,
+                ExpiresUtc = DateTimeOffset.UtcNow.AddSeconds(result.ExpiresInSeconds)
+            });
 
-            HttpContext.Session.SetString("sdals_token", result.Token);
-            HttpContext.Session.SetString("sdals_username", username.Trim());
-            return Url.IsLocalUrl(returnUrl)
-                ? Redirect(returnUrl!)
-                : RedirectToAction("Index", "Dashboard");
-        }
-        catch (HttpRequestException ex)
-        {
-            logger.LogError(ex, "Could not reach SDALS API during login.");
-            ViewBag.Error = "The SDALS API could not be reached. Check that the backend is running.";
-            return View();
-        }
-        catch (TaskCanceledException)
-        {
-            ViewBag.Error = "The SDALS API took too long to respond. Please try again.";
-            return View();
-        }
+        if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
+            return LocalRedirect(model.ReturnUrl);
+
+        return RedirectToAction("Index", "Home");
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult Logout()
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout()
     {
-        HttpContext.Session.Clear();
+        await HttpContext.SignOutAsync();
         return RedirectToAction(nameof(Login));
     }
 }

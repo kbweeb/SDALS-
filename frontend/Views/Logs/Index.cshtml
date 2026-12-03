@@ -1,0 +1,33 @@
+@model PagedResult<AccessLogDto>
+@{
+    ViewData["Title"] = "Access activity";
+    ViewData["Eyebrow"] = "Access activity";
+    var hasPrev = Model.Page > 0;
+    var hasNext = Model.Page + 1 < Model.TotalPages;
+}
+
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Audit trail</div>
+        <h1>Access activity</h1>
+        <p class="lead-sm">@Model.TotalElements @(Model.TotalElements == 1 ? "entry" : "entries"), newest first.</p>
+    </div>
+</div>
+
+<section class="card-x">
+    <div class="card-head">
+        <div class="chips" role="group" aria-label="Filter this page by result">
+            <button type="button" class="chip active" data-status-filter="ALL">All</button>
+            <button type="button" class="chip" data-status-filter="AUTHORIZED">Authorized</button>
+            <button type="button" class="chip" data-status-filter="DENIED">Denied</button>
+            <button type="button" class="chip" data-status-filter="TAMPER">Tamper</button>
+        </div>
+        <span class="muted small">Filters apply to this page</span>
+    </div>
+    <partial name="_LogTable" model="Model.Items" />
+    <nav class="pager" aria-label="Log pages">
+        <a class="btn btn-ghost btn-sm @(hasPrev ? "" : "disabled")" asp-action="Index" asp-route-page="@(Model.Page - 1)"><svg class="icon"><use href="#i-left" /></svg> Newer</a>
+        <span class="muted small">Page @(Model.Page + 1) of @Model.TotalPages</span>
+        <a class="btn btn-ghost btn-sm @(hasNext ? "" : "disabled")" asp-action="Index" asp-route-page="@(Model.Page + 1)">Older <svg class="icon"><use href="#i-right" /></svg></a>
+    </nav>
+</section>
