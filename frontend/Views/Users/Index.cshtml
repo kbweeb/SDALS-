@@ -1,0 +1,51 @@
+@model IReadOnlyList<UserDto>
+@{
+    ViewData["Title"] = "Users";
+    ViewData["Eyebrow"] = "Users";
+}
+
+<div class="page-head">
+    <div>
+        <div class="eyebrow">Access directory</div>
+        <h1>User management</h1>
+        <p class="lead-sm">Create people and manage who can use the door.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary"><svg class="icon"><use href="#i-plus" /></svg> Add user</a>
+</div>
+
+<section class="card-x">
+    <div class="card-head">
+        <div class="input-with-icon flex-grow-1" style="max-width: 360px">
+            <svg class="icon"><use href="#i-search" /></svg>
+            <input type="search" class="form-control" placeholder="Search by name or role" aria-label="Search users" data-table-search="#usersTable" />
+        </div>
+        <span class="muted small">@Model.Count @(Model.Count == 1 ? "person" : "people")</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table data-table align-middle" id="usersTable">
+            <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Created</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr data-search="@((u.FullName + " " + u.Role + " " + (u.Active ? "active" : "deactivated")).ToLowerInvariant())">
+                        <td><a class="cell-user" asp-action="Details" asp-route-id="@u.Id"><span class="avatar">@Lookups.Initials(u.FirstName, u.LastName)</span>@u.FullName</a></td>
+                        <td><span class="@Lookups.RoleBadge(u.Role)">@Lookups.Pretty(u.Role)</span></td>
+                        <td>
+                            @if (u.Active) { <span class="pill pill-ok"><svg class="icon"><use href="#i-check" /></svg>Active</span> }
+                            else { <span class="pill pill-neutral">Deactivated</span> }
+                        </td>
+                        <td class="text-nowrap muted">@u.CreatedAt.ToString("dd MMM yyyy")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@u.Id" class="btn btn-ghost btn-sm">Open</a>
+                            <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-ghost btn-sm"><svg class="icon"><use href="#i-edit" /></svg> Edit</a>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="5" class="empty">No users yet. Add the first person to get started.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

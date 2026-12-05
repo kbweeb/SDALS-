@@ -1,35 +1,38 @@
-(() => {
-  const menu = document.getElementById("menuToggle");
-  const sidebar = document.getElementById("sidebar");
-  menu?.addEventListener("click", () => sidebar?.classList.toggle("open"));
+(function () {
+    var state = document.getElementById('lockState');
+    if (!state) return;
 
-  document.querySelectorAll("[data-modal-open]").forEach(button => {
-    button.addEventListener("click", () => {
-      const modal = document.getElementById(button.dataset.modalOpen);
-      modal?.classList.add("open");
-    });
-  });
-  document.querySelectorAll("[data-modal-close]").forEach(button => {
-    button.addEventListener("click", () => button.closest(".modal-backdrop")?.classList.remove("open"));
-  });
-  document.querySelectorAll(".modal-backdrop").forEach(modal => {
-    modal.addEventListener("click", event => {
-      if (event.target === modal) modal.classList.remove("open");
-    });
-  });
-  document.querySelectorAll("form[data-confirm]").forEach(form => {
-    form.addEventListener("submit", event => {
-      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
-    });
-  });
-  document.querySelectorAll(".alert-close").forEach(button => {
-    button.addEventListener("click", () => button.closest(".alert")?.remove());
-  });
-  document.querySelectorAll(".nav-link[href^='#']").forEach(link => {
-    link.addEventListener("click", () => {
-      document.querySelectorAll(".nav-link").forEach(item => item.classList.remove("active"));
-      link.classList.add("active");
-      sidebar?.classList.remove("open");
-    });
-  });
+    function $(id) { return document.getElementById(id); }
+
+    function render(s) {
+        s = s || {};
+        var raw = (s.lockState || '').toUpperCase();
+        var kind = raw.indexOf('UNLOCK') === 0 ? 'unlocked' : raw.indexOf('LOCK') === 0 ? 'locked' : 'unknown';
+        state.setAttribute('data-state', kind);
+        $('lockLabel').textContent = kind === 'locked' ? 'Locked' : kind === 'unlocked' ? 'Unlocked' : 'Waiting for device';
+
+        $('lastSeen').textContent = s.lastSeen ? 'Last seen ' + new Date(s.lastSeen).toLocaleString() : 'No telemetry received yet';
+
+        var bat = s.battery;
+        $('batteryText').textContent = bat == null ? '–' : bat + '%';
+        var bar = $('batteryBar');
+        bar.style.width = (bat == null ? 0 : Math.max(0, Math.min(bat, 100))) + '%';
+        bar.setAttribute('data-level', bat != null && bat < 20 ? 'low' : bat != null && bat >= 50 ? 'ok' : 'mid');
+        bar.parentElement.setAttribute('aria-valuenow', bat == null ? '' : bat);
+
+        var lq = s.linkQuality;
+        $('linkText').textContent = lq == null ? '–' : lq;
+        $('linkBar').style.width = (lq == null ? 0 : Math.max(0, Math.min(lq / 255 * 100, 100))) + '%';
+        $('linkBar').parentElement.setAttribute('aria-valuenow', lq == null ? '' : lq);
+    }
+
+    function poll() {
+        fetch(window.__statusUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (s) { if (s) render(s); })
+            .catch(function () { /* backend blip: keep showing the last values */ });
+    }
+
+    render(window.__initialStatus);
+    setInterval(poll, 10000);
 })();

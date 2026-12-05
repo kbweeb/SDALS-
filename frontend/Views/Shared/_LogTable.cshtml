@@ -1,0 +1,35 @@
+@model IReadOnlyList<AccessLogDto>
+
+<div class="table-responsive">
+    <table class="table data-table align-middle">
+        <thead>
+            <tr><th>Time</th><th>Person</th><th>Method</th><th>Result</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var log in Model)
+            {
+                <tr data-status="@log.Status">
+                    <td class="text-nowrap">@log.LoggedAt.ToString("dd MMM yyyy, HH:mm:ss")</td>
+                    <td>
+                        @if (log.UserId is int uid)
+                        {
+                            <a class="cell-user" asp-controller="Users" asp-action="Details" asp-route-id="@uid">
+                                <span class="avatar">@Lookups.InitialsFromFullName(log.UserName)</span>@log.UserName
+                            </a>
+                        }
+                        else
+                        {
+                            <span class="muted">Unknown or unmapped</span>
+                        }
+                    </td>
+                    <td>@Lookups.Pretty(log.Method)</td>
+                    <td><span class="@Lookups.StatusBadge(log.Status)"><svg class="icon"><use href="#@Lookups.StatusIcon(log.Status)" /></svg>@Lookups.Pretty(log.Status)</span></td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="4" class="empty">No activity yet. Entries appear when someone uses the lock.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

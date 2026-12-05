@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Smart Door</title>
+    <script>
+        (function () {
+            try { document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'); } catch (e) { }
+        })();
+    </script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="auth">
+    <partial name="_Icons" />
+    <div class="auth-top">
+        <span class="eyebrow">Smart Door Access Control</span>
+        <button type="button" class="theme-toggle js-theme-toggle" aria-label="Switch between light and dark mode">
+            <span class="to-dark"><svg class="icon"><use href="#i-moon" /></svg> Dark</span>
+            <span class="to-light"><svg class="icon"><use href="#i-sun" /></svg> Light</span>
+        </button>
+    </div>
+    <main class="auth-main" role="main">
+        @RenderBody()
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

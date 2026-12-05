@@ -1,53 +1,102 @@
 @{
-    var isLogin = ViewContext.RouteData.Values["controller"]?.ToString() == "Account";
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string Active(string c) => string.Equals(ctrl, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    var name = User.Identity?.Name ?? "admin";
+    var initial = (name.Length > 0 ? name[..1] : "A").ToUpperInvariant();
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b1220" />
-    <title>@ViewData["Title"] · SDALS</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <title>@ViewData["Title"] · Smart Door</title>
+    <script>
+        // Runs before first paint so the page never flashes the wrong theme. Default is light.
+        (function () {
+            try { document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'); } catch (e) { }
+        })();
+    </script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="@(isLogin ? "login-page" : "")">
-    @if (!isLogin)
-    {
-        <aside class="sidebar" id="sidebar">
-            <a class="brand" asp-controller="Dashboard" asp-action="Index">
-                <span class="brand-mark">S</span>
-                <span><b>SDALS</b><small>SMART ACCESS CONTROL</small></span>
-            </a>
-            <div class="nav-caption">WORKSPACE</div>
-            <a class="nav-link active" href="#overview"><span>◫</span> Overview</a>
-            <a class="nav-link" href="#users"><span>♙</span> User management</a>
-            <a class="nav-link" href="#credentials"><span>▤</span> Credentials</a>
-            <a class="nav-link" href="#activity"><span>◷</span> Access activity</a>
-            <div class="sidebar-bottom">
-                <div class="system-mini"><span class="pulse"></span><span><b>Local system</b><small>Admin console</small></span></div>
-                <form asp-controller="Account" asp-action="Logout" method="post">
-                    @Html.AntiForgeryToken()
-                    <button class="logout-link" type="submit">↪ Sign out</button>
-                </form>
+<body>
+    <partial name="_Icons" />
+
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <a class="brand" asp-controller="Home" asp-action="Index">
+            <span class="brand-mark"><svg class="icon"><use href="#i-door" /></svg></span>
+            <span><span class="brand-name">Smart Door</span><span class="brand-sub">Access control</span></span>
+        </a>
+
+        <div class="nav-label">Workspace</div>
+        <nav class="nav-list">
+            <a class="nav-item-link @Active("Home")" asp-controller="Home" asp-action="Index"><svg class="icon"><use href="#i-grid" /></svg> Overview</a>
+            <a class="nav-item-link @Active("Users")" asp-controller="Users" asp-action="Index"><svg class="icon"><use href="#i-users" /></svg> Users</a>
+            <a class="nav-item-link @Active("Credentials")" asp-controller="Credentials" asp-action="Index"><svg class="icon"><use href="#i-key" /></svg> Credentials</a>
+            <a class="nav-item-link @Active("Logs")" asp-controller="Logs" asp-action="Index"><svg class="icon"><use href="#i-activity" /></svg> Access activity</a>
+        </nav>
+
+        <div class="sidebar-foot">
+            <div class="who">
+                <span class="avatar">@initial</span>
+                <div class="min-w-0"><div class="who-name">@name</div><div class="who-role">Administrator</div></div>
             </div>
-        </aside>
-    }
-    <main class="main-shell @(isLogin ? "main-login" : "")">
-        @if (!isLogin)
-        {
-            <header class="topbar">
-                <button class="mobile-menu" id="menuToggle" aria-label="Toggle navigation">☰</button>
-                <div><span class="eyebrow">SMART DOOR ACCESS</span><h1>@ViewData["Title"]</h1></div>
-                <div class="topbar-user"><span class="avatar">@(Context.Session.GetString("sdals_username")?.FirstOrDefault().ToString().ToUpper() ?? "A")</span><span><b>@Context.Session.GetString("sdals_username")</b><small>Administrator</small></span></div>
-            </header>
-        }
-        @RenderBody()
-        @if (!isLogin) { <footer class="page-footer">SDALS · Smart Door Access &amp; Logging System <span>Secure local administration</span></footer> }
-    </main>
-    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                <button type="submit" class="btn btn-ghost w-100"><svg class="icon"><use href="#i-logout" /></svg> Sign out</button>
+            </form>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="main">
+        <header class="topbar">
+            <button type="button" class="icon-btn d-lg-none" id="sidebarToggle" aria-label="Open menu" aria-controls="sidebar">
+                <svg class="icon"><use href="#i-menu" /></svg>
+            </button>
+            <span class="eyebrow">@(ViewData["Eyebrow"] ?? "Smart Door")</span>
+            <button type="button" class="theme-toggle ms-auto js-theme-toggle" aria-label="Switch between light and dark mode">
+                <span class="to-dark"><svg class="icon"><use href="#i-moon" /></svg> Dark</span>
+                <span class="to-light"><svg class="icon"><use href="#i-sun" /></svg> Light</span>
+            </button>
+        </header>
+
+        <main class="content" role="main">
+            @if (TempData["Success"] is string ok)
+            {
+                <div class="flash flash-ok" role="status">
+                    <svg class="icon"><use href="#i-check" /></svg><span>@ok</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" onclick="this.parentElement.remove()"></button>
+                </div>
+            }
+            @if (TempData["Error"] is string err)
+            {
+                <div class="flash flash-bad" role="alert">
+                    <svg class="icon"><use href="#i-alert" /></svg><span>@err</span>
+                    <button type="button" class="btn-close" aria-label="Close" onclick="this.parentElement.remove()"></button>
+                </div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body p-4">
+                    <h2 id="confirmTitle" class="mb-2">Are you sure?</h2>
+                    <p id="confirmText" class="muted mb-0"></p>
+                </div>
+                <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="confirmOk">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
